@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls.Basic as Controls
 import qs.Common
 import qs.Widgets
+import qs.DCommon.Widgets
 
 ColumnLayout {
     id: root
@@ -11,7 +12,7 @@ ColumnLayout {
     onVisibleChanged: if (!visible) searchTimer.stop()
     RowLayout {
         Layout.fillWidth: true
-        DankTextField {
+        DTextField {
             id: search
             objectName: "messageSearch"
             Layout.fillWidth: true
@@ -21,13 +22,13 @@ ColumnLayout {
             onTextEdited: searchTimer.restart()
             Timer { id: searchTimer; interval: 300; onTriggered: root.service.browse(root.service.browseMode || "search", search.text, false) }
         }
-        DankActionButton { iconName: "close"; tooltipText: I18n.trFor("dankChat", "Close"); onClicked: root.service.closeBrowse() }
+        DActionButton { iconName: "close"; tooltipText: I18n.trFor("dankChat", "Close"); onClicked: root.service.closeBrowse() }
     }
     Flow {
         Layout.fillWidth: true; Layout.preferredHeight: childrenRect.height; spacing: Theme.spacingXS
         Repeater {
             model: [{key:"search", label:"All"}, {key:"images", label:"Images"}, {key:"videos", label:"Videos"}, {key:"files", label:"Files"}, {key:"links", label:"Links"}, {key:"audio", label:"Audio"}]
-            delegate: DankButton {
+            delegate: DButton {
                 required property var modelData
                 text: I18n.trFor("dankChat", modelData.label)
                 backgroundColor: root.service.browseMode === modelData.key ? Theme.primary : Theme.surfaceContainerHigh
@@ -55,5 +56,5 @@ ColumnLayout {
             onClicked: { const id = modelData.id; root.service.closeBrowse(); root.service.jumpToReply(id); }
         }
     }
-    DankButton { Layout.fillWidth: true; visible: !!root.service.browseNext; enabled: !root.service.browsing; text: I18n.trFor("dankChat", "Load more"); onClicked: root.service.browse(root.service.browseMode, search.text, true) }
+    DButton { Layout.fillWidth: true; visible: !!root.service.browseNext; enabled: !root.service.browsing; text: I18n.trFor("dankChat", "Load more"); onClicked: root.service.browse(root.service.browseMode, search.text, true) }
 }

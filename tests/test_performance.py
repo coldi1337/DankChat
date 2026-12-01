@@ -98,8 +98,8 @@ class SentPreviewTests(unittest.TestCase):
         module = importlib.util.module_from_spec(spec); loader.exec_module(module)
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory); (source / 'Widgets').mkdir()
-            self.assertIn('DankPopout', module.check_widgets(source))
-            for name in ('DankPopout', 'DankFloatingWindow'):
+            self.assertIn('DPopout', module.check_widgets(source))
+            for name in ('DPopout', 'DFloatingWindow'):
                 (source / 'Widgets' / (name + '.qml')).touch()
             self.assertTrue(any('FilePicker' in item for item in module.check_widgets(source)))
             modern = source / 'DankCommon/FileBrowser/FilePicker.qml'

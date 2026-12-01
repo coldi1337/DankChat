@@ -926,7 +926,7 @@ PluginComponent {
         interval: root.surfaceOpen ? (root.accountsOpen ? 2000 : 5000) : 30000; running: !root.demo; repeat: true
         onTriggered: { root.refresh(); if (root.surfaceOpen && !root.accountsOpen && !root.settingsOpen) root.loadMessages(); }
     }
-    DankPopout {
+    DPopout {
         id: popout
         popupWidth: 760
         popupHeight: 590
@@ -947,7 +947,7 @@ PluginComponent {
             }
         }
     }
-    DankFloatingWindow {
+    DFloatingWindow {
         id: app
         title: "DankChat"
         surfaceColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 1)

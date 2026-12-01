@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.Common
 import qs.Widgets
 import "linkify.js" as Links
+import qs.DCommon.Widgets
 
 ColumnLayout {
     id: root
@@ -72,7 +73,7 @@ ColumnLayout {
         color: root.foregroundColor
         font.pixelSize: Theme.fontSizeSmall
     }
-    DankButton {
+    DButton {
         visible: !root.path && root.message.mediaDownloadable !== false && root.mediaType !== "webpage"
         text: root.downloading ? I18n.trFor("dankChat", "Loading media…") : I18n.trFor("dankChat", "Load media")
         iconName: root.downloading ? "hourglass_empty" : "download"
