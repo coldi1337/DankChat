@@ -7,6 +7,7 @@ import qs.Common
 import qs.Widgets
 import "linkify.js" as Links
 import "emoji-data.js" as Emojis
+import qs.DCommon.Widgets
 
 Item {
     id: root
@@ -65,9 +66,9 @@ Item {
             event.accepted = true;
         }
     }
-    DankTooltipV2 { id: deliveryTooltip }
+    DTooltipV2 { id: deliveryTooltip }
     component Label: StyledText { textFormat: Text.PlainText; color: Theme.surfaceText }
-    component Action: DankActionButton { circular: false; iconColor: Theme.surfaceText; Accessible.name: tooltipText }
+    component Action: DActionButton { circular: false; iconColor: Theme.surfaceText; Accessible.name: tooltipText }
     function startOfDay(date, offset) { return new Date(date.getFullYear(), date.getMonth(), date.getDate() + (offset || 0)).getTime(); }
     // Day heading for the message list; empty for messages without a timestamp.
     function dayKey(timestamp) { return timestamp ? Qt.formatDate(new Date(timestamp * 1000), "yyyy-MM-dd") : ""; }
@@ -135,7 +136,7 @@ Item {
         spacing: Theme.spacingS
         RowLayout {
             Layout.fillWidth: true
-            DankIcon { name: "forum"; color: Theme.primary; size: 22 }
+            DIcon { name: "forum"; color: Theme.primary; size: 22 }
             Label { text: "DankChat"; font.pixelSize: Theme.fontSizeLarge; font.weight: Font.Medium }
             Label { visible: root.service.demo; text: I18n.trFor("dankChat", "Demo"); color: Theme.primary; font.pixelSize: Theme.fontSizeSmall }
             Item { Layout.fillWidth: true }
@@ -165,7 +166,7 @@ Item {
             Layout.fillWidth: true
             visible: !root.service.demo && (!!root.service.reconnecting || Object.keys(root.service.syncFailures || {}).length > 0)
             Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: I18n.trFor("dankChat", "Connection interrupted — retrying"); color: Theme.surfaceVariantText }
-            DankButton { text: I18n.trFor("dankChat", "Reconnect"); onClicked: root.service.retryConnection() }
+            DButton { text: I18n.trFor("dankChat", "Reconnect"); onClicked: root.service.retryConnection() }
         }
         AppSettings {
             service: root.service
@@ -199,7 +200,7 @@ Item {
                     visible: !root.singleAccount
                     Layout.fillWidth: true
                     spacing: Theme.spacingXS
-                    DankButton {
+                    DButton {
                         objectName: "accountFilterButton"
                         width: accountSelectors.width
                         buttonHeight: 34
@@ -210,7 +211,7 @@ Item {
                     }
                     Repeater {
                         model: root.enabledAccounts
-                        delegate: DankButton {
+                        delegate: DButton {
                             id: accountButton
                             required property var modelData
                             objectName: "accountFilterButton"
@@ -235,7 +236,7 @@ Item {
                         }
                     }
                 }
-                DankTextField {
+                DTextField {
                     id: chatSearch
                     Layout.fillWidth: true
                     placeholderText: I18n.trFor("dankChat", "Search chats")
@@ -244,7 +245,7 @@ Item {
                     text: root.service.query
                     onTextChanged: if (text !== root.service.query) root.service.query = text
                 }
-                DankButton {
+                DButton {
                     objectName: "unreadFilter"
                     width: chatSidebar.width
                     Layout.fillWidth: true
@@ -278,7 +279,7 @@ Item {
                                 Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 3
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    DankIcon { visible: !!chatRow.modelData.pinned; name: "push_pin"; size: 14; color: Theme.primary }
+                                    DIcon { visible: !!chatRow.modelData.pinned; name: "push_pin"; size: 14; color: Theme.primary }
                                     Label { Layout.fillWidth: true; Layout.minimumWidth: 0; text: chatRow.modelData.name; wrapMode: Text.NoWrap; maximumLineCount: 1; elide: Text.ElideRight; font.weight: Font.Medium }
                                     Label { visible: !root.singleAccount; text: chatRow.modelData.provider === "telegram" ? "TG" : "WA"; wrapMode: Text.NoWrap; color: Theme.primary; font.pixelSize: Theme.fontSizeSmall }
                                     Label { objectName: "chatTime"; visible: text.length > 0; text: root.chatTime(chatRow.modelData.timestamp); wrapMode: Text.NoWrap; color: Theme.surfaceVariantText; font.pixelSize: Theme.fontSizeSmall }
@@ -337,7 +338,7 @@ Item {
                         color: Theme.surfaceVariantText
                     }
                 }
-                DankButton { Layout.fillWidth: true; visible: root.service.chats.length === 0; text: I18n.trFor("dankChat", "Accounts"); onClicked: root.service.accountsOpen = true }
+                DButton { Layout.fillWidth: true; visible: root.service.chats.length === 0; text: I18n.trFor("dankChat", "Accounts"); onClicked: root.service.accountsOpen = true }
             }
             Rectangle { visible: !root.narrow; Layout.fillHeight: true; width: 1; color: Theme.outline; opacity: 0.25 }
             ColumnLayout {
@@ -629,7 +630,7 @@ Item {
                                     Item { Layout.fillWidth: true }
                                     Label { visible: !!messageRow.modelData.edited; text: I18n.trFor("dankChat", "Edited"); font.pixelSize: Theme.fontSizeSmall; color: bubble.readableSecondary }
                                     Label { text: messageRow.modelData.time || (messageRow.modelData.timestamp ? Qt.formatDateTime(new Date(messageRow.modelData.timestamp * 1000), "hh:mm") : ""); color: bubble.readableSecondary; font.pixelSize: Theme.fontSizeSmall }
-                                    DankIcon {
+                                    DIcon {
                                         id: deliveryIcon
                                         readonly property string statusText: messageRow.modelData.deliveryPartial
                                             ? I18n.trFor("dankChat", "Confirmed by at least one group participant")
@@ -707,10 +708,10 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             id: voiceActions
-                            DankButton { text: I18n.trFor("dankChat", "Discard"); enabled: ["recording", "ready"].includes(root.service.voiceState); onClicked: root.service.discardVoice() }
+                            DButton { text: I18n.trFor("dankChat", "Discard"); enabled: ["recording", "ready"].includes(root.service.voiceState); onClicked: root.service.discardVoice() }
                             Item { Layout.fillWidth: true }
-                            DankButton { visible: root.service.voiceState === "recording"; text: I18n.trFor("dankChat", "Stop recording"); onClicked: root.service.stopVoice() }
-                            DankButton { visible: root.service.voiceState !== "recording"; text: I18n.trFor("dankChat", "Send"); enabled: root.service.voiceState === "ready" && !root.service.writing; onClicked: root.service.sendVoice() }
+                            DButton { visible: root.service.voiceState === "recording"; text: I18n.trFor("dankChat", "Stop recording"); onClicked: root.service.stopVoice() }
+                            DButton { visible: root.service.voiceState !== "recording"; text: I18n.trFor("dankChat", "Send"); enabled: root.service.voiceState === "ready" && !root.service.writing; onClicked: root.service.sendVoice() }
                         }
                     }
                 }
@@ -860,7 +861,7 @@ Item {
         emojiPicker.close();
         composer.forceActiveFocus();
     }
-    DankTooltipV2 { id: emojiTooltip }
+    DTooltipV2 { id: emojiTooltip }
     property string emojiChatKey: ""
     property int emojiSelectionStart: 0
     property int emojiSelectionEnd: 0
@@ -885,7 +886,7 @@ Item {
         contentItem: ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
-                DankTextField {
+                DTextField {
                     id: emojiSearch
                     objectName: "emojiSearch"
                     Layout.fillWidth: true
@@ -963,9 +964,9 @@ Item {
         background: Rectangle { color: Theme.surfaceContainer; radius: Theme.cornerRadius; border.color: Theme.outline }
         contentItem: ColumnLayout {
             Label { text: I18n.trFor("dankChat", "Edit message"); Layout.fillWidth: true }
-            DankTextField { id: editText; Layout.fillWidth: true; maximumLength: 4096 }
-            DankButton { text: I18n.trFor("dankChat", "Save"); enabled: !!editText.text.trim() && !root.service.writing; onClicked: { root.service.editMessage(root.editTarget, editText.text, root.editChat); editDialog.close(); } }
-            DankButton { text: I18n.trFor("dankChat", "Cancel"); onClicked: editDialog.close() }
+            DTextField { id: editText; Layout.fillWidth: true; maximumLength: 4096 }
+            DButton { text: I18n.trFor("dankChat", "Save"); enabled: !!editText.text.trim() && !root.service.writing; onClicked: { root.service.editMessage(root.editTarget, editText.text, root.editChat); editDialog.close(); } }
+            DButton { text: I18n.trFor("dankChat", "Cancel"); onClicked: editDialog.close() }
         }
     }
     Shortcut { sequence: "Ctrl+K"; enabled: !!root.Window.window?.active; onActivated: { root.service.settingsOpen = false; root.service.accountsOpen = false; if (root.narrow) root.service.selectedChat = null; chatSearch.forceActiveFocus(); } }
@@ -1114,8 +1115,8 @@ Item {
         }
         footer: RowLayout {
             Item { Layout.fillWidth: true }
-            DankButton { text: I18n.trFor("dankChat", "Cancel"); onClicked: deleteConfirm.reject() }
-            DankButton { text: I18n.trFor("dankChat", "Delete"); enabled: !root.service.writing && root.service.selectedChat?.key === root.deleteChat?.key; onClicked: deleteConfirm.accept() }
+            DButton { text: I18n.trFor("dankChat", "Cancel"); onClicked: deleteConfirm.reject() }
+            DButton { text: I18n.trFor("dankChat", "Delete"); enabled: !root.service.writing && root.service.selectedChat?.key === root.deleteChat?.key; onClicked: deleteConfirm.accept() }
         }
         onAccepted: root.service.deleteMessage(root.deleteTarget, root.deleteChat.deleteForMe !== false && !deleteScope.checked, root.deleteChat.key)
     }
@@ -1153,8 +1154,8 @@ Item {
         }
         footer: RowLayout {
             Item { Layout.fillWidth: true }
-            DankButton { text: I18n.trFor("dankChat", "Cancel"); onClicked: externalConfirm.reject() }
-            DankButton { text: I18n.trFor("dankChat", "Open"); onClicked: externalConfirm.accept() }
+            DButton { text: I18n.trFor("dankChat", "Cancel"); onClicked: externalConfirm.reject() }
+            DButton { text: I18n.trFor("dankChat", "Open"); onClicked: externalConfirm.accept() }
         }
         onAccepted: if (root.externalPath) Qt.openUrlExternally(Links.localFileUrl(root.externalPath))
         onClosed: { root.externalPath = ""; root.externalName = ""; }
@@ -1173,8 +1174,8 @@ Item {
         header: Label { text: attachmentConfirm.title; padding: Theme.spacingM; font.weight: Font.Medium }
         footer: RowLayout {
             Item { Layout.fillWidth: true }
-            DankButton { text: I18n.trFor("dankChat", "Cancel"); onClicked: attachmentConfirm.reject() }
-            DankButton { text: I18n.trFor("dankChat", "Send") + " (" + root.sendableAttachments.length + ")"; enabled: root.sendableAttachments.length > 0 && !root.service.demo && !root.service.writing; onClicked: attachmentConfirm.accept() }
+            DButton { text: I18n.trFor("dankChat", "Cancel"); onClicked: attachmentConfirm.reject() }
+            DButton { text: I18n.trFor("dankChat", "Send") + " (" + root.sendableAttachments.length + ")"; enabled: root.sendableAttachments.length > 0 && !root.service.demo && !root.service.writing; onClicked: attachmentConfirm.accept() }
         }
         contentItem: ColumnLayout {
             spacing: Theme.spacingS
@@ -1210,7 +1211,7 @@ Item {
                                 Layout.fillWidth: true; visible: attachmentRow.unconfirmed; wrapMode: Text.Wrap; color: Theme.error; font.pixelSize: Theme.fontSizeSmall
                                 text: I18n.trFor("dankChat", "Upload not confirmed. Check the conversation; send it again only if it is missing.")
                             }
-                            DankButton {
+                            DButton {
                                 visible: attachmentRow.unconfirmed; enabled: !root.service.writing
                                 text: I18n.trFor("dankChat", "Send again")
                                 onClicked: root.service.includeUnconfirmedAttachment(root.attachmentChatKey, attachmentRow.modelData)
@@ -1221,8 +1222,8 @@ Item {
             }
             RowLayout {
                 Layout.fillWidth: true
-                DankButton { text: I18n.trFor("dankChat", "Add files"); enabled: !root.service.writing; onClicked: { attachmentConfirm.close(); root.savingMedia = false; fileDialog.open(); } }
-                DankButton { text: I18n.trFor("dankChat", "Paste"); enabled: !root.pastingClipboard; onClicked: root.pasteClipboard() }
+                DButton { text: I18n.trFor("dankChat", "Add files"); enabled: !root.service.writing; onClicked: { attachmentConfirm.close(); root.savingMedia = false; fileDialog.open(); } }
+                DButton { text: I18n.trFor("dankChat", "Paste"); enabled: !root.pastingClipboard; onClicked: root.pasteClipboard() }
             }
         }
         onAccepted: {

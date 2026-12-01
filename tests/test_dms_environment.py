@@ -23,7 +23,7 @@ class DmsDiscoveryTests(unittest.TestCase):
         (path / 'Widgets').mkdir(parents=True)
         (path / 'shell.qml').touch()
         os.utime(path / 'shell.qml', (timestamp, timestamp))
-        for widget in ('DankPopout', 'DankFloatingWindow'):
+        for widget in ('DPopout', 'DFloatingWindow'):
             (path / 'Widgets' / (widget + '.qml')).touch()
         (path / 'DCommon/FileBrowser').mkdir(parents=True)
         (path / 'DCommon/FileBrowser/FilePicker.qml').touch()
@@ -48,8 +48,8 @@ class DmsDiscoveryTests(unittest.TestCase):
     def test_most_recent_valid_source_across_both_layouts(self):
         old = self.source('danklinux-shell/old', 30)
         new = self.source('dms-shell/new', 20)
-        self.source('dms-shell/incomplete', 40).joinpath('Widgets/DankPopout.qml').unlink()
-        (self.base / 'dms-shell/incomplete/Widgets/DankFloatingWindow.qml').unlink()
+        self.source('dms-shell/incomplete', 40).joinpath('Widgets/DPopout.qml').unlink()
+        (self.base / 'dms-shell/incomplete/Widgets/DFloatingWindow.qml').unlink()
         (self.base / 'dms-shell/incomplete/Widgets').rmdir()
         self.assertEqual(self.find(), old)
         os.utime(new / 'shell.qml', (50, 50))

@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic as Controls
 import QtMultimedia
 import qs.Common
 import qs.Widgets
+import qs.DCommon.Widgets
 
 Item {
     id: root
@@ -55,12 +56,12 @@ Item {
         }
         RowLayout {
             Layout.fillWidth: true
-            DankActionButton {
+            DActionButton {
                 iconName: player.playbackState === MediaPlayer.PlayingState ? "pause" : "play_arrow"
                 tooltipText: I18n.trFor("dankChat", root.playing ? "Pause" : "Play")
                 onClicked: root.togglePlayback()
             }
-            DankActionButton {
+            DActionButton {
                 visible: !root.audioOnly
                 iconName: expanded.visible ? "close_fullscreen" : "open_in_full"
                 onClicked: expanded.visible ? expanded.close() : expanded.open()
