@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic as Controls
 import qs.Common
 import qs.Widgets
 import "linkify.js" as Links
+import qs.DCommon.Widgets
 
 Controls.ScrollView {
     id: root
@@ -26,8 +27,8 @@ Controls.ScrollView {
                 Layout.fillWidth: true
                 spacing: Theme.spacingS
                 Label { text: (account.modelData.provider === "telegram" ? "Telegram" : "WhatsApp") + " · " + account.modelData.label; font.weight: Font.Medium }
-                DankTextField { id: nameField; Layout.fillWidth: true; text: account.modelData.label; placeholderText: I18n.trFor("dankChat", "Account name"); maximumLength: 48 }
-                DankButton { text: I18n.trFor("dankChat", "Rename account"); enabled: !!nameField.text.trim() && !root.service.demo; onClicked: root.service.changeAccount(account.modelData.provider, account.modelData.id, nameField.text, false) }
+                DTextField { id: nameField; Layout.fillWidth: true; text: account.modelData.label; placeholderText: I18n.trFor("dankChat", "Account name"); maximumLength: 48 }
+                DButton { text: I18n.trFor("dankChat", "Rename account"); enabled: !!nameField.text.trim() && !root.service.demo; onClicked: root.service.changeAccount(account.modelData.provider, account.modelData.id, nameField.text, false) }
                 Label { visible: (account.modelData.provider === "telegram" ? !root.service.telegramEnabled : !root.service.whatsappEnabled); text: I18n.trFor("dankChat", "This service is disabled."); color: Theme.surfaceVariantText }
                 Label { text: root.service.accountConnectionText(account.modelData.provider, account.modelData.id); color: Theme.surfaceVariantText }
                 Label { visible: !account.status.authorized; text: I18n.trFor("dankChat", account.modelData.provider === "telegram" ? "Scan the QR code in Telegram → Settings → Devices." : "Scan the QR code in WhatsApp → Linked devices → Link a device.") }
@@ -41,10 +42,10 @@ Controls.ScrollView {
                 ColumnLayout {
                     visible: account.status.authState === "password"
                     Layout.fillWidth: true
-                    DankTextField { id: password; Layout.fillWidth: true; echoMode: TextInput.Password; placeholderText: I18n.trFor("dankChat", "Telegram password") }
-                    DankButton { text: I18n.trFor("dankChat", "Sign in"); enabled: !!password.text; onClicked: { root.service.submitPassword(password.text, account.modelData.id); password.text = ""; } }
+                    DTextField { id: password; Layout.fillWidth: true; echoMode: TextInput.Password; placeholderText: I18n.trFor("dankChat", "Telegram password") }
+                    DButton { text: I18n.trFor("dankChat", "Sign in"); enabled: !!password.text; onClicked: { root.service.submitPassword(password.text, account.modelData.id); password.text = ""; } }
                 }
-                DankButton {
+                DButton {
                     text: I18n.trFor("dankChat", account.status.authorized ? "Disconnect account" : "Link account")
                     enabled: !root.service.demo && !account.busy && (account.modelData.provider === "telegram" ? root.service.telegramEnabled : root.service.whatsappEnabled)
                     onClicked: { if (account.status.authorized) account.confirmDisconnect = true; else root.service.accountAction(account.modelData.provider, "login", account.modelData.id); }
@@ -53,20 +54,20 @@ Controls.ScrollView {
                     visible: account.confirmDisconnect
                     Layout.fillWidth: true
                     Label { text: I18n.trFor("dankChat", "Disconnect this account from DankChat?") }
-                    DankButton { text: I18n.trFor("dankChat", "Disconnect"); enabled: !account.busy; onClicked: { root.service.accountAction(account.modelData.provider, "logout", account.modelData.id); account.confirmDisconnect = false; } }
-                    DankButton { text: I18n.trFor("dankChat", "Cancel"); onClicked: account.confirmDisconnect = false }
+                    DButton { text: I18n.trFor("dankChat", "Disconnect"); enabled: !account.busy; onClicked: { root.service.accountAction(account.modelData.provider, "logout", account.modelData.id); account.confirmDisconnect = false; } }
+                    DButton { text: I18n.trFor("dankChat", "Cancel"); onClicked: account.confirmDisconnect = false }
                 }
-                DankButton { visible: !account.status.authorized && (!!account.status.qrPath || !!account.status.linking); text: I18n.trFor("dankChat", "Cancel"); enabled: !account.busy; onClicked: root.service.accountAction(account.modelData.provider, "cancel_login", account.modelData.id) }
+                DButton { visible: !account.status.authorized && (!!account.status.qrPath || !!account.status.linking); text: I18n.trFor("dankChat", "Cancel"); enabled: !account.busy; onClicked: root.service.accountAction(account.modelData.provider, "cancel_login", account.modelData.id) }
                 RowLayout {
                     Layout.fillWidth: true
                     Label { text: I18n.trFor("dankChat", "Synchronize read state with other devices") }
-                    DankToggle {
+                    DToggle {
                         hideText: true
                         checked: root.service.preference(account.modelData.provider, account.modelData.id, "syncRead", account.modelData.provider === "telegram" ? root.service.readReceipts : root.service.whatsappReadState)
                         onToggled: value => root.service.saveAccountPreference(account.modelData.provider, account.modelData.id, "syncRead", value)
                     }
                 }
-                DankButton {
+                DButton {
                     Layout.fillWidth: true
                     readonly property string mode: root.service.preference(account.modelData.provider, account.modelData.id, "notifications", "default")
                     text: I18n.trFor("dankChat", "Notifications") + ": " + I18n.trFor("dankChat", mode === "default" ? "Use app setting" : mode === "off" ? "Off" : mode === "mentions" ? "Mentions only" : "All messages")
@@ -76,11 +77,11 @@ Controls.ScrollView {
             }
         }
         Label { text: I18n.trFor("dankChat", "Add another account"); font.pixelSize: Theme.fontSizeLarge }
-        DankTextField { id: newName; Layout.fillWidth: true; placeholderText: I18n.trFor("dankChat", "Account name"); maximumLength: 48 }
+        DTextField { id: newName; Layout.fillWidth: true; placeholderText: I18n.trFor("dankChat", "Account name"); maximumLength: 48 }
         Flow {
             Layout.fillWidth: true; Layout.preferredHeight: childrenRect.height; spacing: Theme.spacingS
-            DankButton { text: "Telegram +"; enabled: !root.service.demo && root.service.telegramEnabled && !!newName.text.trim(); onClicked: { root.service.changeAccount("telegram", "", newName.text, true); newName.text = ""; } }
-            DankButton { text: "WhatsApp +"; enabled: !root.service.demo && root.service.whatsappEnabled && !!newName.text.trim(); onClicked: { root.service.changeAccount("whatsapp", "", newName.text, true); newName.text = ""; } }
+            DButton { text: "Telegram +"; enabled: !root.service.demo && root.service.telegramEnabled && !!newName.text.trim(); onClicked: { root.service.changeAccount("telegram", "", newName.text, true); newName.text = ""; } }
+            DButton { text: "WhatsApp +"; enabled: !root.service.demo && root.service.whatsappEnabled && !!newName.text.trim(); onClicked: { root.service.changeAccount("whatsapp", "", newName.text, true); newName.text = ""; } }
         }
     }
 }

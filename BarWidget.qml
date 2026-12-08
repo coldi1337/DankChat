@@ -4,6 +4,7 @@ import qs.Common
 import qs.Services
 import qs.Widgets
 import qs.Modules.Plugins
+import qs.DCommon.Widgets
 
 PluginComponent {
     id: root
@@ -21,7 +22,7 @@ PluginComponent {
         Row {
             spacing: Theme.spacingXS
             height: root.widgetThickness
-            DankIcon { anchors.verticalCenter: parent.verticalCenter; name: "forum"; size: root.iconSize; color: root.chat?.unread ? Theme.primary : Theme.widgetIconColor }
+            DIcon { anchors.verticalCenter: parent.verticalCenter; name: "forum"; size: root.iconSize; color: root.chat?.unread ? Theme.primary : Theme.widgetIconColor }
             StyledText { anchors.verticalCenter: parent.verticalCenter; visible: (root.chat?.unread || 0) > 0; text: String(root.chat?.unread || 0); color: Theme.surfaceText }
         }
     }
@@ -29,7 +30,7 @@ PluginComponent {
         Item {
             implicitWidth: root.widgetThickness
             implicitHeight: root.iconSize + ((root.chat?.unread || 0) > 0 ? 18 : 0)
-            DankIcon { anchors.horizontalCenter: parent.horizontalCenter; name: "forum"; size: root.iconSize; color: root.chat?.unread ? Theme.primary : Theme.widgetIconColor }
+            DIcon { anchors.horizontalCenter: parent.horizontalCenter; name: "forum"; size: root.iconSize; color: root.chat?.unread ? Theme.primary : Theme.widgetIconColor }
             StyledText { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; visible: (root.chat?.unread || 0) > 0; text: String(root.chat?.unread || 0); font.pixelSize: Theme.fontSizeSmall }
         }
     }

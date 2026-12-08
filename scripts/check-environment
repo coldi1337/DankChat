@@ -25,7 +25,7 @@ def file_picker(source):
 
 
 def check_widgets(source):
-    missing = [name for name in ('DankPopout', 'DankFloatingWindow')
+    missing = [name for name in ('DPopout', 'DFloatingWindow')
                if not (source / 'Widgets' / (name + '.qml')).is_file()]
     if not file_picker(source):
         missing.append('FilePicker / FileBrowserContent (including DankCommon)')
@@ -39,7 +39,7 @@ def main():
         return 1
     missing = check_widgets(source)
     if missing:
-        print('Missing DMS widgets: ' + ', '.join(missing) + '. Update DMS to 1.6.1 or newer, restart the shell, then enable DankChat.')
+        print('Missing DMS widgets: ' + ', '.join(missing) + '. Update DMS to 2.0.0 or newer, restart the shell, then enable DankChat.')
         return 1
     print('DMS component files available: ' + str(source))
     print('File picker: ' + file_picker(source))

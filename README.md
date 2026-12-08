@@ -22,7 +22,7 @@ room. Built with native QML widgets, without Electron or an embedded browser.
 
 ## Install
 
-You'll need **DMS 1.6.1+**, Quickshell, **Python 3.10+** and systemd user services.
+You'll need **DMS 2.0.0+**, Quickshell, **Python 3.10+** and systemd user services.
 For media, install Qt Multimedia and image-format plugins (`qt6-multimedia-ffmpeg`
 and `qt6-imageformats` on Arch). Clipboard attachments need **wl-clipboard**.
 Desktop notifications optionally use **notify-send** (libnotify).
@@ -53,7 +53,7 @@ and restart DMS when convenient. Existing accounts and settings are retained;
 unsent drafts are kept only in memory. Setup now checks the pinned dependency
 hashes. See the [changelog](CHANGELOG.md) for release details.
 
-DankChat uses the public `DankPopout` component, including on DMS Git builds
+DankChat uses the public `DPopout` component, including on DMS Git builds
 that no longer export `DankPopoutStandalone`. If an older DankChat version
 reports **DankPopoutStandalone is not a type**, update DankChat. Version 0.5.1
 also fixes blank windows caused by **FileBrowserContent is not a type** on newer
