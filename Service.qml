@@ -761,7 +761,7 @@ PluginComponent {
         transferState(key, "Downloading…");
         const active = Object.assign({}, downloads); active[key] = chat.provider; downloads = active;
         if (!automatic) errorText = "";
-        if (!sendRequest(chat.provider, "download", {chat: chat, messageId: message.id, mediaType: message.mediaType}, result => {
+        if (!sendRequest(chat.provider, "download", {chat: chat, messageId: message.id, mediaType: message.mediaType, automatic: automatic === true}, result => {
             const active = Object.assign({}, downloads); delete active[key]; downloads = active;
             if (!result.ok) { transferState(key, "Download failed"); if (selectedChat?.key === chat.key && (!automatic || !errorText)) errorText = I18n.trFor("dankChat", result.error); Qt.callLater(loadNextMedia); return; }
             if (result.path) {

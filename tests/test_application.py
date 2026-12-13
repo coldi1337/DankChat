@@ -97,12 +97,34 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
             provider.maintenance = 0; provider.status_cache = None; await provider.status()
             provider.sync.assert_awaited_once_with(True)
 
-    async def test_expired_media_has_actionable_error_and_does_not_write(self):
+    async def test_expired_media_recovers_from_the_phone_on_a_manual_load(self):
         provider = WhatsApp(); backend = Mock(); provider.backend = Mock(return_value=backend)
         backend.download_media.side_effect = provider.module.WhatsAppError('download failed with status code 403')
-        with self.assertRaisesRegex(ProviderError, 'Open it on your phone'):
+        backend.recover_media.return_value = {'ok': True, 'local_path': '/media/recovered.pdf'}
+        result = await provider.call('download', {'chat': {'id':'synthetic'}, 'messageId':'m1', 'mediaType':'document'})
+        self.assertEqual(result, {'ok': True, 'path': '/media/recovered.pdf'})
+        backend.recover_media.assert_called_once_with('synthetic', 'm1', 'document')
+
+    async def test_expired_media_recovery_failure_is_reported_verbatim(self):
+        provider = WhatsApp(); backend = Mock(); provider.backend = Mock(return_value=backend)
+        backend.download_media.side_effect = provider.module.WhatsAppError('download failed with status code 410')
+        backend.recover_media.side_effect = provider.module.WhatsAppError('This attachment is no longer on your phone either. Ask the sender to send it again.')
+        with self.assertRaisesRegex(ProviderError, 'no longer on your phone'):
+            await provider.call('download', {'chat': {'id':'synthetic'}, 'messageId':'m1', 'mediaType':'document'})
+
+    async def test_expired_media_is_not_requested_from_the_phone_for_prefetches(self):
+        provider = WhatsApp(); backend = Mock(); provider.backend = Mock(return_value=backend)
+        backend.download_media.side_effect = provider.module.WhatsAppError('download failed with status code 403')
+        with self.assertRaisesRegex(ProviderError, 'Tap Load media'):
+            await provider.call('download', {'chat': {'id':'synthetic'}, 'messageId':'m1', 'mediaType':'image', 'automatic': True})
+        backend.recover_media.assert_not_called()
+
+    async def test_missing_media_metadata_is_not_treated_as_expired(self):
+        provider = WhatsApp(); backend = Mock(); provider.backend = Mock(return_value=backend)
+        backend.download_media.side_effect = provider.module.WhatsAppError('no downloadable media metadata')
+        with self.assertRaisesRegex(ProviderError, 'no download information'):
             await provider.call('download', {'chat': {'id':'synthetic'}, 'messageId':'m1'})
-        backend.download_media.assert_called_once_with('synthetic', 'm1', read_only=True)
+        backend.recover_media.assert_not_called()
 
     def test_cleanup_preserves_accounts_originals_active_media_and_symlinks(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -183,3 +205,43 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(first['local_path'],second['local_path']); self.assertEqual(run.call_count,1)
             self.assertEqual(Path(first['local_path']).stat().st_mode & 0o777,0o600)
             write.assert_not_called()
+
+    def test_phone_recovery_caches_the_exact_message_privately(self):
+        import sqlite3, subprocess
+        from contextlib import closing
+        backend = self.fixture.backend
+        with closing(sqlite3.connect(self.fixture.store/'wacli.db')) as db, db:
+            db.execute("UPDATE messages SET local_path='' WHERE msg_id='t2'")
+        calls = []
+        def mutate(args, **kwargs):
+            calls.append(args)
+            self.assertIn('--retry-on-phone', args)
+            self.assertNotIn('--read-only', args)
+            Path(args[args.index('--output')+1]).write_bytes(b'image')
+            return subprocess.CompletedProcess(args,0,'{"success":true}','')
+        with patch.object(backend, '_mutate', side_effect=mutate):
+            result = backend.recover_media('team@g.us', 't2', 'image')
+        self.assertTrue(result['local_path'].startswith(str(backend.state_dir/'media-downloads')))
+        self.assertEqual(Path(result['local_path']).stat().st_mode & 0o777, 0o600)
+        self.assertEqual(len(calls), 1)
+
+    def test_phone_recovery_falls_back_to_chat_scoped_retry(self):
+        import subprocess
+        backend = self.fixture.backend
+        calls = []
+        def mutate(args, **kwargs):
+            calls.append(args)
+            if '--retry-on-phone' in args:
+                return subprocess.CompletedProcess(args,0,'{"success":false,"error":"media recovery error: download: invalid media hmac"}','')
+            return subprocess.CompletedProcess(args,0,'{"success":true,"data":{"recovered":1}}','')
+        with patch.object(backend, '_mutate', side_effect=mutate), patch.object(backend, '_media_local_path', return_value='/store/media/t2.jpg'):
+            result = backend.recover_media('team@g.us', 't2', 'image')
+        self.assertEqual(result['local_path'], '/store/media/t2.jpg')
+        self.assertIn('retry', calls[1]); self.assertIn('--type', calls[1]); self.assertIn('image', calls[1])
+
+    def test_phone_recovery_errors_name_the_next_step(self):
+        backend = self.fixture.backend
+        self.assertIn('did not answer', backend._recovery_error('media recovery no_response for chat/id'))
+        self.assertIn('no longer on your phone', backend._recovery_error('media recovery not_on_phone'))
+        self.assertIn('could not be verified', backend._recovery_error('download: invalid media hmac'))
+        self.assertIn('send it again', backend._recovery_error(''))

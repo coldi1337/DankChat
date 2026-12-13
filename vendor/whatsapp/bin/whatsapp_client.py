@@ -2661,6 +2661,98 @@ class Backend:
         self._envelope(result)
         return {"ok": True, "kind": "media"}
 
+    MEDIA_RETRY_TYPES = {"voice": "audio", "ptt": "audio", "photo": "image"}
+    MEDIA_RETRY_KINDS = {"image", "video", "gif", "audio", "document", "sticker"}
+
+    def _media_local_path(self, chat: dict[str, str], target: str) -> str:
+        """Stored copy for a message, if the retry path already wrote one."""
+        try:
+            with closing(self._connect()) as connection:
+                row = connection.execute(
+                    """SELECT local_path FROM messages
+                    WHERE chat_jid = ? AND msg_id = ?
+                      AND COALESCE(reaction_to_id, '') = ''""",
+                    [chat["jid"], target],
+                ).fetchone()
+        except sqlite3.Error:
+            return ""
+        path = str((row["local_path"] if row is not None else "") or "")
+        return path if path and Path(path).is_file() else ""
+
+    def recover_media(self, jid: str, message_id: str, media_type: str = "") -> dict[str, Any]:
+        """Recover media that expired off WhatsApp's CDN from the phone.
+
+        Expired media can only be re-uploaded by the primary device. A per
+        message request is delegated to a running sync (so sync and sends keep
+        going); the chat-scoped batch fallback covers re-uploads an older
+        delegate refuses, and briefly yields sync through `_mutate`.
+        """
+        chat = self._chat(jid)
+        target = message_id.strip()
+        if not target or len(target) > 256:
+            raise WhatsAppError("That attachment is missing its message ID.")
+        cache = self.state_dir / "media-downloads"
+        cache.mkdir(parents=True, exist_ok=True, mode=0o700)
+        cache_key = hashlib.sha256(
+            (self.active.key + "|" + chat["jid"] + "|" + target).encode()
+        ).hexdigest()
+        path = cache / cache_key
+        if path.is_file():
+            return {"ok": True, "kind": "media", "local_path": str(path)}
+        detail = ""
+        try:
+            with tempfile.TemporaryDirectory(prefix=".recover-", dir=cache) as staging:
+                temporary = Path(staging) / "media"
+                result = self._mutate(
+                    ["--json", "media", "download", "--chat", chat["jid"],
+                     "--id", target, "--output", str(temporary),
+                     "--retry-on-phone"],
+                    timeout=120, require_online=True,
+                )
+                self._envelope(result)
+                if temporary.is_file() and temporary.stat().st_size > 0:
+                    temporary.chmod(0o600)
+                    temporary.replace(path)
+        except WhatsAppError as exc:
+            detail = str(exc)
+        if path.is_file():
+            self._remember_sent_media_best_effort(
+                chat["jid"], target, path, "", media_type)
+            return {"ok": True, "kind": "media", "local_path": str(path)}
+        kind = self.MEDIA_RETRY_TYPES.get(media_type, media_type)
+        if kind in self.MEDIA_RETRY_KINDS:
+            try:
+                result = self._mutate(
+                    ["--json", "media", "retry", "--chat", chat["jid"],
+                     "--type", kind, "--limit", "10", "--wait", "45s"],
+                    timeout=180, require_online=True,
+                )
+                self._envelope(result)
+            except WhatsAppError as exc:
+                detail = str(exc) or detail
+        local = self._media_local_path(chat, target)
+        if local:
+            self._remember_sent_media_best_effort(
+                chat["jid"], target, Path(local), "", media_type)
+            return {"ok": True, "kind": "media", "local_path": local}
+        raise WhatsAppError(self._recovery_error(detail))
+
+    @staticmethod
+    def _recovery_error(detail: str) -> str:
+        lowered = (detail or "").casefold()
+        if "no_response" in lowered or "no response" in lowered:
+            return ("Your phone did not answer the media request. Open WhatsApp "
+                    "on your phone and try again.")
+        if "not_on_phone" in lowered or "not on phone" in lowered:
+            return ("This attachment is no longer on your phone either. Ask the "
+                    "sender to send it again.")
+        if "hmac" in lowered or "hash of media ciphertext" in lowered:
+            return ("WhatsApp no longer stores this attachment and the copy on "
+                    "your phone could not be verified. Ask the sender to send it "
+                    "again.")
+        return ("WhatsApp no longer stores this attachment and your phone could "
+                "not provide a usable copy. Ask the sender to send it again.")
+
     @staticmethod
     def _envelope(result: subprocess.CompletedProcess[str]) -> dict[str, Any]:
         raw = result.stdout.strip() or result.stderr.strip()

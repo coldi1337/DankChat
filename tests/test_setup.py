@@ -28,11 +28,24 @@ def release(symlink=False):
             entry.size = len(content)
             archive.addfile(entry, io.BytesIO(content))
     data = target.getvalue()
-    filename = 'wacli_0.19.0_linux_amd64.tar.gz'
+    filename = f'wacli_{setup.WACLI_VERSION}_linux_amd64.tar.gz'
     return data, f'{hashlib.sha256(data).hexdigest()}  {filename}\n', filename
 
 
 class SetupTests(unittest.TestCase):
+    def test_boolean_flag_display_is_accepted(self):
+        import asyncio, sys
+        sys.path.insert(0, str(ROOT / 'backend'))
+        from wacli_compat import check, REQUIRED
+        flags = sorted({flag for flags in REQUIRED.values() for flag in flags})
+        with tempfile.TemporaryDirectory() as directory:
+            binary = Path(directory) / 'wacli'
+            lines = ['#!/bin/sh', 'if [ "$1" = "--version" ]; then echo "wacli 0.28.0"; exit 0; fi']
+            lines += [f'echo "      {flag}[=true|false]  boolean flag"' for flag in flags]
+            binary.write_text('\n'.join(lines) + '\n')
+            binary.chmod(0o755)
+            self.assertEqual(asyncio.run(check(binary)), 'wacli 0.28.0')
+
     def test_checksum_required_before_reading_archive(self):
         archive, checksums, filename = release()
         self.assertEqual(setup.verified_binary(archive, checksums, filename), b'fixture binary')
@@ -55,7 +68,7 @@ class SetupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             destination = Path(directory) / 'wacli'
             destination.write_bytes(b'old binary')
-            with patch.object(setup.platform, 'machine', return_value='x86_64'), patch.object(setup.platform, 'system', return_value='Linux'), patch.object(setup, 'download', return_value=archive), patch.dict(setup.WACLI_SHA256, {'wacli_0.19.0_linux_amd64.tar.gz': checksums.split()[0]}), patch.object(setup, 'check', AsyncMock(side_effect=ValueError('incompatible'))):
+            with patch.object(setup.platform, 'machine', return_value='x86_64'), patch.object(setup.platform, 'system', return_value='Linux'), patch.object(setup, 'download', return_value=archive), patch.dict(setup.WACLI_SHA256, {f'wacli_{setup.WACLI_VERSION}_linux_amd64.tar.gz': checksums.split()[0]}), patch.object(setup, 'check', AsyncMock(side_effect=ValueError('incompatible'))):
                 with self.assertRaisesRegex(ValueError, 'incompatible'):
                     setup.install_wacli(destination)
             self.assertEqual(destination.read_bytes(), b'old binary')
@@ -66,7 +79,7 @@ class SetupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             destination = Path(directory) / 'wacli'
             destination.write_bytes(b'old binary')
-            with patch.object(setup.platform, 'machine', return_value='x86_64'), patch.object(setup.platform, 'system', return_value='Linux'), patch.object(setup, 'download', return_value=archive), patch.dict(setup.WACLI_SHA256, {'wacli_0.19.0_linux_amd64.tar.gz': checksums.split()[0]}), patch.object(setup, 'check', AsyncMock(return_value='wacli 0.19.0')):
+            with patch.object(setup.platform, 'machine', return_value='x86_64'), patch.object(setup.platform, 'system', return_value='Linux'), patch.object(setup, 'download', return_value=archive), patch.dict(setup.WACLI_SHA256, {f'wacli_{setup.WACLI_VERSION}_linux_amd64.tar.gz': checksums.split()[0]}), patch.object(setup, 'check', AsyncMock(return_value='wacli ' + setup.WACLI_VERSION)):
                 setup.install_wacli(destination)
             self.assertEqual(destination.read_bytes(), b'fixture binary')
             self.assertTrue(destination.stat().st_mode & 0o100)

@@ -596,11 +596,20 @@ class WhatsApp:
             try:
                 download = await asyncio.to_thread(backend.download_media, ident, data["messageId"], read_only=True)
             except self.module.WhatsAppError as exc:
-                if any(code in str(exc).lower() for code in ("status code 403", "status code 404", "status code 410")):
-                    raise ProviderError("WhatsApp rejected this media download. Open it on your phone; if it stays unavailable here, ask for it to be sent again.") from exc
-                if "no downloadable media metadata" in str(exc):
-                    raise ProviderError("This attachment has no download information on this linked device yet.") from exc
-                raise ProviderError("The attachment could not be downloaded. Please try again later.") from exc
+                detail = str(exc).lower()
+                expired = any(code in detail for code in ("status code 403", "status code 404", "status code 410"))
+                if not expired:
+                    if "no downloadable media metadata" in detail:
+                        raise ProviderError("This attachment has no download information on this linked device yet.") from exc
+                    raise ProviderError("The attachment could not be downloaded. Please try again later.") from exc
+                # Expired media only comes back from the phone. Ask it when the
+                # user asked for this file; automatic prefetches stay quiet.
+                if data.get("automatic"):
+                    raise ProviderError("This attachment is no longer on WhatsApp's servers. Tap Load media to fetch it from your phone.") from exc
+                try:
+                    download = await asyncio.to_thread(backend.recover_media, ident, data["messageId"], data.get("mediaType", ""))
+                except self.module.WhatsAppError as recovery:
+                    raise ProviderError(str(recovery)) from recovery
             if isinstance(download, dict) and download.get("local_path"):
                 return {"ok": True, "path": download["local_path"]}
             result = await asyncio.to_thread(backend.messages, ident, limit=1, around_id=data["messageId"])

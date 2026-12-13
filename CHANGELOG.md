@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- “Load media” on an attachment WhatsApp dropped from its servers (HTTP
+  403/404/410) now asks the phone to re-upload it instead of only reporting an
+  error. The per-message request is delegated to the running sync, so chats and
+  sends keep working; a chat-scoped batch retry covers re-uploads a delegate
+  refuses. Failures now name the next step (phone offline, no longer on the
+  phone, or a re-upload that failed verification). Automatic media loading still
+  never contacts the phone.
+- Accept the `--flag[=true|false]` help form wacli 0.28.0 prints, so newer
+  releases pass the interface check instead of being rejected. Setup now pins
+  wacli 0.28.0, which recovers re-uploaded media whose hashes changed.
+
 ## 0.6.3 — 2026-11-15
 
 ### Improved
