@@ -37,8 +37,8 @@ python3 scripts/setup
 ```
 
 This sets up the Python libraries, QR linking, background sync and desktop
-launcher. If wacli is missing, it downloads the tested **0.19.0** release from
-[the official project](https://github.com/openclaw/wacli/releases/tag/v0.19.0),
+launcher. If wacli is missing, it downloads the tested **0.28.0** release from
+[the official project](https://github.com/openclaw/wacli/releases/tag/v0.28.0),
 verifies its SHA-256 checksum and installs it at `~/.local/bin/wacli`.
 Compatible existing versions are kept. Use `--telegram-only` to skip WhatsApp,
 or `--update-wacli` to replace an older build with the tested one and keep a backup.

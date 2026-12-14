@@ -59,7 +59,7 @@ files without changing the session. It recognizes both legacy and modern file
 browsers, including their DankCommon dependency. This is a file preflight, not a
 QML runtime test. `python3 scripts/test-wacli /path/to/wacli` checks the command interface
 and chat adapter against a disposable database. It does not use linked accounts
-or send messages. The recommended, tested wacli release is 0.19.0; compatible
+or send messages. The recommended, tested wacli release is 0.28.0; compatible
 versions from 0.17.1 are accepted.
 
 The UI runner discovers the local DMS source directory automatically. To test a

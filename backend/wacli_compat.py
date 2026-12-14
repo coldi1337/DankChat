@@ -36,6 +36,8 @@ async def check(binary):
         raise ValueError('DankChat requires wacli 0.17.1 or newer with a compatible command interface.')
     for command, flags in REQUIRED.items():
         code, output = await run(*command, '--help')
-        if code or any(not re.search(r'(?<!\S)' + re.escape(flag) + r'(?=[\s=,]|$)', output) for flag in flags):
+        # Boolean flags print as "--follow[=true|false]" from 0.28.0 on, so the
+        # delimiter check also accepts the bracket form.
+        if code or any(not re.search(r'(?<!\S)' + re.escape(flag) + r'(?=[\s=,\[]|$)', output) for flag in flags):
             raise ValueError('This wacli build is missing commands required by DankChat. Install the recommended release from the README.')
     return version.strip()

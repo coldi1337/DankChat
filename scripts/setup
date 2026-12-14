@@ -19,13 +19,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'backend'))
 from wacli_compat import check
 
-WACLI_VERSION = '0.19.0'
+WACLI_VERSION = '0.28.0'
 RELEASE = f'https://github.com/openclaw/wacli/releases/download/v{WACLI_VERSION}'
 # Pinned from the release's checksums.txt. A checksum fetched from the same
 # release would only prove integrity, not that the release is the tested one.
 WACLI_SHA256 = {
-    f'wacli_{WACLI_VERSION}_linux_amd64.tar.gz': '57ea00b26c0ffefa29758b2bcfc183b3e7b061271afee21cb0471a024f3c57ff',
-    f'wacli_{WACLI_VERSION}_linux_arm64.tar.gz': '9047eefc9e9a6d37604c1a71ef6469d1127bb61bb75b99d929c76e0c1328d364',
+    f'wacli_{WACLI_VERSION}_linux_amd64.tar.gz': 'cda688e7381c047c7cb2d4ad1dcedb8f52c91ad3086ea8a5f3a7a2ba77f01e1d',
+    f'wacli_{WACLI_VERSION}_linux_arm64.tar.gz': '3cd1781b70980b78e0f1086b11fed28db6193311870ccf1118520a6d87ee1521',
 }
 VERSION = json.loads((ROOT / 'plugin.json').read_text())['version']
 
